@@ -3,6 +3,7 @@
 bin/
 obj/
 node_modules/
+.tools/
 dist/
 coverage/
 .env

@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 using WorkLedger.Api.Contracts;
 using WorkLedger.Api.Data;
 using WorkLedger.Api.Models;
+using WorkLedger.Api.Security;
 
 namespace WorkLedger.Api.Endpoints;
 
@@ -9,12 +11,14 @@ public static class ClientEndpoints
 {
     public static IEndpointRouteBuilder MapClientEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/clients").WithTags("Clients");
+        var group = app.MapGroup("/api/clients").WithTags("Clients").RequireAuthorization()
+            .AddEndpointFilter<ValidationFilter>();
 
-        group.MapGet("/", async (WorkLedgerDbContext db, CancellationToken ct) =>
+        group.MapGet("/", async (ClaimsPrincipal user, WorkLedgerDbContext db, CancellationToken ct) =>
         {
             var clients = await db.Clients
                 .AsNoTracking()
+                .Where(x => x.OwnerUserId == user.GetUserId())
                 .OrderBy(x => x.Name)
                 .Select(x => ToResponse(x))
                 .ToListAsync(ct);
@@ -22,24 +26,26 @@ public static class ClientEndpoints
             return Results.Ok(clients);
         });
 
-        group.MapGet("/{id:guid}", async (Guid id, WorkLedgerDbContext db, CancellationToken ct) =>
+        group.MapGet("/{id:guid}", async (Guid id, ClaimsPrincipal user, WorkLedgerDbContext db, CancellationToken ct) =>
         {
             var client = await db.Clients.AsNoTracking()
-                .FirstOrDefaultAsync(x => x.Id == id, ct);
+                .FirstOrDefaultAsync(x => x.Id == id && x.OwnerUserId == user.GetUserId(), ct);
 
             return client is null ? Results.NotFound() : Results.Ok(ToResponse(client));
         });
 
-        group.MapPost("/", async (CreateClientRequest request, WorkLedgerDbContext db, CancellationToken ct) =>
+        group.MapPost("/", async (CreateClientRequest request, ClaimsPrincipal user, WorkLedgerDbContext db, CancellationToken ct) =>
         {
             var email = request.Email.Trim().ToLowerInvariant();
-            var emailExists = await db.Clients.AnyAsync(x => x.Email == email, ct);
+            var ownerId = user.GetUserId();
+            var emailExists = await db.Clients.AnyAsync(x => x.OwnerUserId == ownerId && x.Email == email, ct);
 
             if (emailExists)
                 return Results.Conflict(new { message = "A client with this email already exists." });
 
             var client = new Client
             {
+                OwnerUserId = ownerId,
                 Name = request.Name.Trim(),
                 Email = email,
                 CompanyName = Clean(request.CompanyName),
@@ -53,15 +59,16 @@ public static class ClientEndpoints
             return Results.Created($"/api/clients/{client.Id}", ToResponse(client));
         });
 
-        group.MapPut("/{id:guid}", async (Guid id, UpdateClientRequest request,
+        group.MapPut("/{id:guid}", async (Guid id, UpdateClientRequest request, ClaimsPrincipal user,
             WorkLedgerDbContext db, CancellationToken ct) =>
         {
-            var client = await db.Clients.FirstOrDefaultAsync(x => x.Id == id, ct);
+            var ownerId = user.GetUserId();
+            var client = await db.Clients.FirstOrDefaultAsync(x => x.Id == id && x.OwnerUserId == ownerId, ct);
             if (client is null) return Results.NotFound();
 
             var email = request.Email.Trim().ToLowerInvariant();
             var emailUsedByAnotherClient = await db.Clients
-                .AnyAsync(x => x.Id != id && x.Email == email, ct);
+                .AnyAsync(x => x.Id != id && x.OwnerUserId == ownerId && x.Email == email, ct);
 
             if (emailUsedByAnotherClient)
                 return Results.Conflict(new { message = "Another client already uses this email." });
@@ -77,9 +84,9 @@ public static class ClientEndpoints
             return Results.Ok(ToResponse(client));
         });
 
-        group.MapDelete("/{id:guid}", async (Guid id, WorkLedgerDbContext db, CancellationToken ct) =>
+        group.MapDelete("/{id:guid}", async (Guid id, ClaimsPrincipal user, WorkLedgerDbContext db, CancellationToken ct) =>
         {
-            var client = await db.Clients.FirstOrDefaultAsync(x => x.Id == id, ct);
+            var client = await db.Clients.FirstOrDefaultAsync(x => x.Id == id && x.OwnerUserId == user.GetUserId(), ct);
             if (client is null) return Results.NotFound();
 
             db.Clients.Remove(client);

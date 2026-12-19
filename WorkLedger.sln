@@ -4,6 +4,8 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WorkLedger.Api", "src\WorkLedger.Api\WorkLedger.Api.csproj", "{8A2A2B20-72D1-4B5A-A7D2-3F95B7D2A001}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WorkLedger.Api.Tests", "tests\WorkLedger.Api.Tests\WorkLedger.Api.Tests.csproj", "{65A7A47D-2C21-4851-A9B9-9288A94D0E6E}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -14,5 +16,9 @@ Global
 		{8A2A2B20-72D1-4B5A-A7D2-3F95B7D2A001}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{8A2A2B20-72D1-4B5A-A7D2-3F95B7D2A001}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{8A2A2B20-72D1-4B5A-A7D2-3F95B7D2A001}.Release|Any CPU.Build.0 = Release|Any CPU
+		{65A7A47D-2C21-4851-A9B9-9288A94D0E6E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{65A7A47D-2C21-4851-A9B9-9288A94D0E6E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{65A7A47D-2C21-4851-A9B9-9288A94D0E6E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{65A7A47D-2C21-4851-A9B9-9288A94D0E6E}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal
